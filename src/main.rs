@@ -13,7 +13,7 @@ use color::Color;
 use crate::bvh_node::BvhNode;
 use crate::constant_medium::ConstantMedium;
 use crate::hittable::{Hittable, RotateY, Translate};
-use crate::quad::Quad;
+use crate::planar::Quad;
 use crate::texture::{CheckerTexture, ImageTexture, NoiseTexture};
 
 mod ray;
@@ -29,7 +29,7 @@ mod aabb;
 mod bvh_node;
 mod texture;
 mod perlin;
-mod quad;
+mod planar;
 mod constant_medium;
 mod frame_buffer;
 mod tile_manager;

@@ -10,7 +10,7 @@ use crate::random::Random;
 use crate::utils;
 
 #[derive(Clone)]
-pub struct Quad {
+pub struct Planar<S: PlanarShape> {
     pub q: Point3,
     pub u: Vec3,
     pub v: Vec3,
@@ -20,9 +20,16 @@ pub struct Quad {
     pub d: f64,
     pub w: Vec3,
     pub area: f64,
+    pub shape: S,
 }
 
-impl Hittable for Quad {
+pub trait PlanarShape {
+    fn interior_uv_coords(&self, a: f64, b: f64) -> Option<(f64, f64)>;
+    fn compute_bounding_box(&self, q: Point3, u: Vec3, v: Vec3) -> Aabb;
+    fn area(&self, u_cross_v: Vec3) -> f64;
+}
+
+impl<S: PlanarShape + Clone + Send + Sync> Hittable for Planar<S> {
     fn hit(&self, r: Ray, ray_t: Interval, _rng: &mut Random) -> Option<HitRecord<'_>> {
         let denom = self.normal.dot(r.direction);
 
@@ -44,7 +51,7 @@ impl Hittable for Quad {
         let alpha = self.w.dot(planar_hitpt_vector.cross(self.v));
         let beta = self.w.dot(self.u.cross(planar_hitpt_vector));
 
-        let (u, v) = Self::interior_uv_coords(alpha, beta)?;
+        let (u, v) = self.shape.interior_uv_coords(alpha, beta)?;
 
         // Ray hits the 2D shape; set the rest of the hit record and return true.
         Some(HitRecord::new(intersection, self.normal, t, r, self.mat.as_ref(), u, v))
@@ -72,23 +79,24 @@ impl Hittable for Quad {
     }
 }
 
-impl Quad {
-    pub fn new(q: Point3, u: Vec3, v: Vec3, mat: Arc<dyn Material>) -> Quad {
+impl<S: PlanarShape + Clone + Send + Sync> Planar<S> {
+    pub fn from_shape(q: Point3, u: Vec3, v: Vec3, mat: Arc<dyn Material>, shape: S) -> Planar<S> {
         let n = u.cross(v);
         let normal = n.unit_vector();
         let d = normal.dot(q);
         let w = n / n.dot(n);
 
-        Quad {
+        Planar {
             q,
             u,
             v,
             mat,
-            aabb: Self::compute_bounding_box(q, u, v),
+            aabb: shape.compute_bounding_box(q, u, v),
             normal,
             d,
             w,
-            area: n.length(),
+            area: shape.area(n),
+            shape,
         }
     }
 
@@ -115,28 +123,18 @@ impl Quad {
     }
 
     // /// Compute the bounding box of all four vertices.
-    // fn set_bounding_box(&mut self) -> Quad {
-    //     let bbox_diagonal1 = Aabb::from_points(self.q, self.q + self.u + self.v);
-    //     let bbox_diagonal2 = Aabb::from_points(self.q + self.u, self.q + self.v);
-    //     self.aabb = Aabb::from_points(bbox_diagonal1.min, bbox_diagonal2.max);
-    //     *self
+    // fn compute_bounding_box(q: Point3, u: Vec3, v: Vec3) -> Aabb {
+    //     let bbox_diagonal1 = Aabb::from_points(q, q + u + v);
+    //     let bbox_diagonal2 = Aabb::from_points(q + u, q + v);
+    //     Aabb::from_aabbs(&bbox_diagonal1, &bbox_diagonal2)
     // }
+}
 
-    // /// Compute the bounding box of all four vertices.
-    // fn bounding_box(&self) -> Aabb {
-    //     let bbox_diagonal1 = Aabb::from_points(self.q, self.q + self.u + self.v);
-    //     let bbox_diagonal2 = Aabb::from_points(self.q + self.u, self.q + self.v);
-    //     Aabb::from_points(bbox_diagonal1.min, bbox_diagonal2.max)
-    // }
+#[derive(Clone)]
+pub struct QuadShape;
 
-    /// Compute the bounding box of all four vertices.
-    fn compute_bounding_box(q: Point3, u: Vec3, v: Vec3) -> Aabb {
-        let bbox_diagonal1 = Aabb::from_points(q, q + u + v);
-        let bbox_diagonal2 = Aabb::from_points(q + u, q + v);
-        Aabb::from_aabbs(&bbox_diagonal1, &bbox_diagonal2)
-    }
-
-    fn interior_uv_coords(a: f64, b: f64) -> Option<(f64, f64)> {
+impl PlanarShape for QuadShape {
+    fn interior_uv_coords(&self, a: f64, b: f64) -> Option<(f64, f64)> {
         let unit_interval = Interval::new(0.0, 1.0);
         // Given the hit point in plane coordinates, return false if it is outside the
         // primitive, otherwise set the hit record UV coordinates and return true.
@@ -145,5 +143,62 @@ impl Quad {
         }
 
         Some((a, b))
+    }
+
+    /// Compute the bounding box of all four vertices.
+    fn compute_bounding_box(&self, q: Point3, u: Vec3, v: Vec3) -> Aabb {
+        let bbox_diagonal1 = Aabb::from_points(q, q + u + v);
+        let bbox_diagonal2 = Aabb::from_points(q + u, q + v);
+        Aabb::from_aabbs(&bbox_diagonal1, &bbox_diagonal2)
+    }
+
+    fn area(&self, u_cross_v: Vec3) -> f64 {
+        u_cross_v.length()
+    }
+}
+
+pub type Quad = Planar<QuadShape>;
+
+impl Quad {
+    pub fn new(q: Point3, u: Vec3, v: Vec3, mat: Arc<dyn Material>) -> Quad {
+        Planar::from_shape(q, u, v, mat, QuadShape)
+    }
+}
+
+#[derive(Clone)]
+pub struct TriangleShape;
+
+impl PlanarShape for TriangleShape {
+    fn interior_uv_coords(&self, a: f64, b: f64) -> Option<(f64, f64)> {
+        // Given the hit point in plane coordinates, return false if it is outside the
+        // primitive, otherwise set the hit record UV coordinates and return true.
+        if a < 0.0 || b < 0.0 || a + b > 1.0 {
+            return None;
+        }
+
+        Some((a, b))
+    }
+
+    /// Compute the bounding box of all three vertices.
+    fn compute_bounding_box(&self, q: Point3, u: Vec3, v: Vec3) -> Aabb {
+        let (a, b, c) = (q, q + u, q + v);
+
+        let v_min = a.min(b).min(c);
+        let v_max = a.max(b).max(c);
+
+        Aabb::from_points(v_min, v_max)
+    }
+
+    fn area(&self, u_cross_v: Vec3) -> f64 {
+        // half the quad
+        u_cross_v.length() / 2.0
+    }
+}
+
+pub type Triangle = Planar<TriangleShape>;
+
+impl Triangle {
+    pub fn new(q: Point3, u: Vec3, v: Vec3, mat: Arc<dyn Material>) -> Triangle {
+        Planar::from_shape(q, u, v, mat, TriangleShape)
     }
 }

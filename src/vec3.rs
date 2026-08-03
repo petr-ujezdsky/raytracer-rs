@@ -217,6 +217,22 @@ impl Vec3 {
     pub fn has_nan(&self) -> bool {
         self.x.is_nan() || self.y.is_nan() || self.z.is_nan()
     }
+
+    pub fn min(self, other: Vec3) -> Vec3 {
+        Vec3 {
+            x: f64::min(self.x, other.x),
+            y: f64::min(self.y, other.y),
+            z: f64::min(self.z, other.z),
+        }
+    }
+
+    pub fn max(self, other: Vec3) -> Vec3 {
+        Vec3 {
+            x: f64::max(self.x, other.x),
+            y: f64::max(self.y, other.y),
+            z: f64::max(self.z, other.z),
+        }
+    }
 }
 
 #[cfg(test)]
