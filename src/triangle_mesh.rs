@@ -1,34 +1,17 @@
+use crate::hittable_list::HittableList;
+use crate::material::Material;
+use crate::planar::Triangle;
+use crate::vec3::Vec3;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::sync::Arc;
-use regex::Regex;
-use crate::aabb::Aabb;
-use crate::hittable::{HitRecord, Hittable};
-use crate::hittable_list::HittableList;
-use crate::interval::Interval;
-use crate::material::Material;
-use crate::planar::Triangle;
-use crate::random::Random;
-use crate::ray::Ray;
-use crate::vec3::Vec3;
 
-pub struct TriangleMesh {
-    // pub vertices: Vec<Vec3>,
-    // pub faces: Vec<[usize; 3]>, // Each triangle is represented by 3 indices into the vertices array
-    // pub bounding_box: Aabb,
-}
+pub struct TriangleMesh;
 
 impl TriangleMesh {
-    // pub fn new(vertices: Vec<Vec3>, indices: Vec<[usize; 3]>) -> Self {
-    //     Self { vertices, indices }
-    // }
-
     pub fn load_from_obj(filename: &str, mat: Arc<dyn Material>, scale: f64) -> HittableList {
         let file = File::open(filename).expect("Failed to open file");
         let reader = BufReader::new(file);
-
-        let r_vertex = Regex::new(r"^v ([-\d]+\.[\d]+) ([-\d]+\.[\d]+) ([-\d]+\.[\d]+)").unwrap();
-        let r_face = Regex::new(r"^f ([\d]+)/([\d]+)/([\d]+) ([\d]+)/([\d]+)/([\d]+) ([\d]+)/([\d]+)/([\d]+)").unwrap();
 
         let mut vertices: Vec<Vec3> = Vec::new();
         let mut faces: Vec<[usize; 3]> = Vec::new();
@@ -36,26 +19,30 @@ impl TriangleMesh {
         let mut v_max = Vec3::new(f64::MIN, f64::MIN, f64::MIN);
 
         for line in reader.lines() {
-            let line = line.unwrap();
+            let line = line.unwrap().trim().to_string();
 
-            if let Some(cap) = r_vertex.captures(&line) {
-                let vertex = scale * Vec3::new(
-                    cap[1].parse::<f64>().unwrap(),
-                    cap[2].parse::<f64>().unwrap(),
-                    cap[3].parse::<f64>().unwrap(),
-                );
+            let tokens = line.split(" ").collect::<Vec<&str>>();
+            let data_type = tokens[0];
+            let tokens = tokens[1..].to_vec();
 
-                vertices.push(vertex);
+            match data_type {
+                // vertex
+                "v" => {
+                    let vertex = scale * Self::parse_vertex(tokens);
 
-                v_min = Vec3::min(v_min, vertex);
-                v_max = Vec3::max(v_max, vertex);
-            } else if let Some(cap) = r_face.captures(&line) {
-                let face = [
-                    cap[1].parse::<usize>().unwrap() - 1,
-                    cap[4].parse::<usize>().unwrap() - 1,
-                    cap[7].parse::<usize>().unwrap() - 1,
-                ];
-                faces.push(face);
+                    vertices.push(vertex);
+
+                    v_min = Vec3::min(v_min, vertex);
+                    v_max = Vec3::max(v_max, vertex);
+                }
+                // face
+                "f" => {
+                    let face = Self::parse_face(tokens);
+
+                    faces.push(face);
+                }
+                // other
+                _ => {}
             }
         }
 
@@ -71,14 +58,47 @@ impl TriangleMesh {
 
         hittable_list
     }
+
+    fn parse_vertex(tokens: Vec<&str>) -> Vec3 {
+        Vec3::new(
+            tokens[0].parse::<f64>().unwrap(),
+            tokens[1].parse::<f64>().unwrap(),
+            tokens[2].parse::<f64>().unwrap(),
+        )
+    }
+
+    fn parse_face(tokens: Vec<&str>) -> [usize; 3] {
+        struct FaceVertex {
+            vertex_index: usize,
+            texture_index: Option<usize>,
+            normal_index: Option<usize>,
+        }
+
+        let indices = tokens.iter()
+            .map(|token| {
+                let parts: Vec<&str> = token.split('/').collect();
+
+                FaceVertex {
+                    vertex_index: parts[0].parse::<usize>().unwrap(),
+                    texture_index: if parts.len() > 1 && !parts[1].is_empty() {
+                        Some(parts[1].parse::<usize>().unwrap())
+                    } else {
+                        None
+                    },
+                    normal_index: if parts.len() > 2 && !parts[2].is_empty() {
+                        Some(parts[2].parse::<usize>().unwrap())
+                    } else {
+                        None
+                    },
+                }
+            })
+            .collect::<Vec<FaceVertex>>();
+
+        // indices are 1-based in OBJ files, so we subtract 1 to convert to 0-based indexing
+        [
+            indices[0].vertex_index - 1,
+            indices[1].vertex_index - 1,
+            indices[2].vertex_index - 1,
+        ]
+    }
 }
-//
-// impl Hittable for PolygonMesh {
-//     fn hit(&self, r: Ray, ray_t: Interval, rng: &mut Random) -> Option<HitRecord<'_>> {
-//         todo!()
-//     }
-//
-//     fn bounding_box(&self) -> &Aabb {
-//         &self.bounding_box
-//     }
-// }
