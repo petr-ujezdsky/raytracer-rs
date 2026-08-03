@@ -201,4 +201,10 @@ impl Triangle {
     pub fn new(q: Point3, u: Vec3, v: Vec3, mat: Arc<dyn Material>) -> Triangle {
         Planar::from_shape(q, u, v, mat, TriangleShape)
     }
+
+    pub fn from_points(a: Point3, b: Point3, c: Point3, mat: Arc<dyn Material>) -> Triangle {
+        let u = b - a;
+        let v = c - a;
+        Planar::from_shape(a, u, v, mat, TriangleShape)
+    }
 }
