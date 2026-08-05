@@ -475,15 +475,22 @@ fn cornell_suzanne(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
     world.add(Quad::new(Point3::new(0.0, 0.0, 555.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), white.clone()));
 
     // items inside the cornell box
+    // let brown = Arc::new(Lambertian::from_color(Color::new(0.59, 0.29, 0.0)));
+    // let checker = Arc::new(Lambertian::new(Arc::new(CheckerTexture::from_colors(15.0, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9)))));
+    // let perlin = Arc::new(Lambertian::new(Arc::new(NoiseTexture::new(4.0, &mut rng))));
+    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.0));
+    // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
+    // let glass = Arc::new(Dielectric::new(1.5));
     let suzanne_mesh = TriangleMesh::load_from_obj("assets/suzanne.obj", white.clone(), 150.0);
     let mut suzanne_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&suzanne_mesh, &mut rng));
     suzanne_mesh = Arc::new(RotateY::new(suzanne_mesh, 150.0));
     suzanne_mesh = Arc::new(Translate::new(suzanne_mesh, Vec3::new(250.0, 200.0, 250.0 + 75.0)));
-    world.add_arc(suzanne_mesh);
+    world.add_arc(suzanne_mesh.clone());
 
     // Light sources
     let mut lights = HittableList::default();
     lights.add(Quad::new(Vec3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), white.clone()));
+    // lights.add_arc(suzanne_mesh);
 
     // Camera
     let camera = Camera::new(CameraConfig {
