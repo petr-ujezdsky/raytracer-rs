@@ -47,9 +47,9 @@ fn main() {
         4 => perlin_spheres(400, 100, 50),
         5 => quads(400, 100, 50),
         6 => simple_light(400, 100, 50),
-        7 => cornell_box(600, 1024, 50),
-        77 => cornell_suzanne(600, 1024, 50),
-        8 => cornell_smoke(600, 200, 50),
+        7 => cornell(600, 1024, 50, items_two_boxes),
+        77 => cornell(600, 1024, 50, items_suzanne),
+        8 => cornell(600, 200, 50, items_smoke),
         9 => final_scene(400, 250, 4),
         99 => final_scene(800, 1000, 40),
         _ => panic!("invalid scene number"),
@@ -380,77 +380,7 @@ fn simple_light(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
     camera.render(&world, Some(&lights));
 }
 
-fn cornell_box(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
-    // Rng
-    // let rng_seed: Option<u64> = None;
-    let rng_seed = Some(12487324);
-
-    // World
-    let mut world = HittableList::default();
-
-    // Materials
-    let red = Arc::new(Lambertian::from_color(Color::new(0.65, 0.05, 0.05)));
-    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
-    let green = Arc::new(Lambertian::from_color(Color::new(0.12, 0.45, 0.15)));
-    let light = Arc::new(DiffuseLight::from_color(Color::new(15.0, 15.0, 15.0)));
-
-    // cornell sides
-    world.add(Quad::new(Point3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), green));
-    world.add(Quad::new(Point3::zero(), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), red));
-    let quad_light = Arc::new(Quad::new(Point3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), light.clone()));
-    world.add_arc(quad_light.clone());
-    world.add(Quad::new(Point3::zero(), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 555.0), white.clone()));
-    world.add(Quad::new(Point3::new(555.0, 555.0, 555.0), Vec3::new(-555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -555.0), white.clone()));
-    world.add(Quad::new(Point3::new(0.0, 0.0, 555.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), white.clone()));
-
-    // boxes inside the cornell box
-    // Box 1
-    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.0));
-    let mut box1: Arc<dyn Hittable> = Arc::new(Quad::create_box(Point3::zero(), Point3::new(165.0, 330.0, 165.0), white.clone()));
-    box1 = Arc::new(RotateY::new(box1, 15.0));
-    box1 = Arc::new(Translate::new(box1, Vec3::new(265.0, 0.0, 295.0)));
-    world.add_arc(box1);
-
-    // // Box 2
-    // let mut box2: Arc<dyn Hittable> = Arc::new(Quad::create_box(Point3::zero(), Point3::new(165.0, 165.0, 165.0), white.clone()));
-    // box2 = Arc::new(RotateY::new(box2, -18.0));
-    // box2 = Arc::new(Translate::new(box2, Vec3::new(130.0, 0.0, 65.0)));
-    // world.add_arc(box2);
-
-    // Glass Sphere
-    let glass = Arc::new(Dielectric::new(1.5));
-    let sphere = Arc::new(Sphere::new(Point3::new(190.0, 90.0, 190.0), 90.0, glass));
-    world.add_arc(sphere.clone());
-
-    // Light sources
-    let mut lights = HittableList::default();
-    lights.add(Quad::new(Vec3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), white.clone()));
-    lights.add(Sphere::new(Point3::new(190.0, 90.0, 190.0), 90.0, white.clone()));
-
-    // Camera
-    let camera = Camera::new(CameraConfig {
-        aspect_ratio: 1.0,
-        image_width,
-        samples_per_pixel,
-        max_depth,
-        background: Color::zero(),
-
-        vfov: 40,
-        lookfrom: Point3::new(278.0, 278.0, -800.0),
-        lookat: Point3::new(278.0, 278.0, 0.0),
-        vup: Vec3::new(0.0, 1.0, 0.0),
-
-        defocus_angle: 0.0,
-        // focus_dist: 10.0,
-
-        rng_seed,
-        ..Default::default()
-    });
-
-    camera.render(&world, Some(&lights));
-}
-
-fn cornell_suzanne(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
+fn cornell(image_width: u32, samples_per_pixel: u32, max_depth: u32, items: impl Fn(&mut HittableList, &mut HittableList, &mut Random)) {
     // Rng
     // let rng_seed: Option<u64> = None;
     let rng_seed = Some(12487324);
@@ -474,23 +404,13 @@ fn cornell_suzanne(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
     world.add(Quad::new(Point3::new(555.0, 555.0, 555.0), Vec3::new(-555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -555.0), white.clone()));
     world.add(Quad::new(Point3::new(0.0, 0.0, 555.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), white.clone()));
 
-    // items inside the cornell box
-    // let brown = Arc::new(Lambertian::from_color(Color::new(0.59, 0.29, 0.0)));
-    // let checker = Arc::new(Lambertian::new(Arc::new(CheckerTexture::from_colors(15.0, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9)))));
-    // let perlin = Arc::new(Lambertian::new(Arc::new(NoiseTexture::new(4.0, &mut rng))));
-    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.0));
-    // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
-    // let glass = Arc::new(Dielectric::new(1.5));
-    let suzanne_mesh = TriangleMesh::load_from_obj("assets/suzanne.obj", white.clone(), 150.0);
-    let mut suzanne_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&suzanne_mesh, &mut rng));
-    suzanne_mesh = Arc::new(RotateY::new(suzanne_mesh, 150.0));
-    suzanne_mesh = Arc::new(Translate::new(suzanne_mesh, Vec3::new(250.0, 200.0, 250.0 + 75.0)));
-    world.add_arc(suzanne_mesh.clone());
-
     // Light sources
     let mut lights = HittableList::default();
     lights.add(Quad::new(Vec3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), white.clone()));
     // lights.add_arc(suzanne_mesh);
+
+    // items inside the cornell box
+    items(&mut world, &mut lights, &mut rng);
 
     // Camera
     let camera = Camera::new(CameraConfig {
@@ -518,30 +438,53 @@ fn cornell_suzanne(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
     camera.render(&world, Some(&lights));
 }
 
-fn cornell_smoke(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
-    // Rng
-    // let rng_seed: Option<u64> = None;
-    let rng_seed = Some(12487324);
-
-    // World
-    let mut world = HittableList::default();
-
-    // Materials
-    let red = Arc::new(Lambertian::from_color(Color::new(0.65, 0.05, 0.05)));
-    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
-    let green = Arc::new(Lambertian::from_color(Color::new(0.12, 0.45, 0.15)));
-    let light = Arc::new(DiffuseLight::from_color(Color::new(7.0, 7.0, 7.0)));
-
-    // cornell sides
-    world.add(Quad::new(Point3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), green));
-    world.add(Quad::new(Point3::zero(), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), red));
-    let light_quad = Arc::new(Quad::new(Point3::new(113.0, 554.0, 127.0), Vec3::new(330.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 305.0), light));
-    world.add_arc(light_quad.clone());
-    world.add(Quad::new(Point3::new(0.0, 555.0, 0.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 555.0), white.clone()));
-    world.add(Quad::new(Point3::zero(), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 555.0), white.clone()));
-    world.add(Quad::new(Point3::new(0.0, 0.0, 555.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), white.clone()));
-
+fn items_two_boxes(world: &mut HittableList, lights: &mut HittableList, _rng: &mut Random) {
     // boxes inside the cornell box
+    // Box 1
+    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
+    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.0));
+    let mut box1: Arc<dyn Hittable> = Arc::new(Quad::create_box(Point3::zero(), Point3::new(165.0, 330.0, 165.0), white.clone()));
+    box1 = Arc::new(RotateY::new(box1, 15.0));
+    box1 = Arc::new(Translate::new(box1, Vec3::new(265.0, 0.0, 295.0)));
+    world.add_arc(box1);
+
+    // // Box 2
+    // let mut box2: Arc<dyn Hittable> = Arc::new(Quad::create_box(Point3::zero(), Point3::new(165.0, 165.0, 165.0), white.clone()));
+    // box2 = Arc::new(RotateY::new(box2, -18.0));
+    // box2 = Arc::new(Translate::new(box2, Vec3::new(130.0, 0.0, 65.0)));
+    // world.add_arc(box2);
+
+    // Glass Sphere
+    let glass = Arc::new(Dielectric::new(1.5));
+    let sphere = Arc::new(Sphere::new(Point3::new(190.0, 90.0, 190.0), 90.0, glass));
+    world.add_arc(sphere.clone());
+
+    // Light sources
+    lights.add(Sphere::new(Point3::new(190.0, 90.0, 190.0), 90.0, white.clone()));
+}
+
+fn items_suzanne(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Random) {
+    // Items
+    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
+    // let brown = Arc::new(Lambertian::from_color(Color::new(0.59, 0.29, 0.0)));
+    // let checker = Arc::new(Lambertian::new(Arc::new(CheckerTexture::from_colors(15.0, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9)))));
+    // let perlin = Arc::new(Lambertian::new(Arc::new(NoiseTexture::new(4.0, &mut rng))));
+    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.0));
+    // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
+    // let glass = Arc::new(Dielectric::new(1.5));
+    let suzanne_mesh = TriangleMesh::load_from_obj("assets/suzanne.obj", white.clone(), 150.0);
+    let mut suzanne_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&suzanne_mesh, rng));
+    suzanne_mesh = Arc::new(RotateY::new(suzanne_mesh, 150.0));
+    suzanne_mesh = Arc::new(Translate::new(suzanne_mesh, Vec3::new(250.0, 200.0, 250.0 + 75.0)));
+    world.add_arc(suzanne_mesh.clone());
+
+    // Light sources
+    // lights.add_arc(suzanne_mesh);
+}
+
+fn items_smoke(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Random) {
+    // boxes inside the cornell box
+    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
     let mut box1: Arc<dyn Hittable> = Arc::new(Quad::create_box(Point3::zero(), Point3::new(165.0, 330.0, 165.0), white.clone()));
     box1 = Arc::new(RotateY::new(box1, 15.0));
     box1 = Arc::new(Translate::new(box1, Vec3::new(265.0, 0.0, 295.0)));
@@ -553,28 +496,6 @@ fn cornell_smoke(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
     box2 = Arc::new(Translate::new(box2, Vec3::new(130.0, 0.0, 65.0)));
     box2 = Arc::new(ConstantMedium::from_color(box2, 0.01, Color::new(1.0, 1.0, 1.0)));
     world.add_arc(box2);
-
-    // Camera
-    let camera = Camera::new(CameraConfig {
-        aspect_ratio: 1.0,
-        image_width,
-        samples_per_pixel,
-        max_depth,
-        background: Color::zero(),
-
-        vfov: 40,
-        lookfrom: Point3::new(278.0, 278.0, -800.0),
-        lookat: Point3::new(278.0, 278.0, 0.0),
-        vup: Vec3::new(0.0, 1.0, 0.0),
-
-        defocus_angle: 0.0,
-        // focus_dist: 10.0,
-
-        rng_seed,
-        ..Default::default()
-    });
-
-    camera.render(&world, Some(light_quad.as_ref()));
 }
 
 fn final_scene(image_width: u32, samples_per_pixel: u32, max_depth: u32) {
