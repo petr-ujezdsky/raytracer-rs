@@ -5,12 +5,14 @@ use crate::vec3::Vec3;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::sync::Arc;
+use std::time::Instant;
 
 pub struct TriangleMesh;
 
 impl TriangleMesh {
     pub fn load_from_obj(filename: &str, mat: Arc<dyn Material>, scale: f64) -> HittableList {
         println!("Loading mesh from {}", filename);
+        let start = Instant::now();
 
         let file = File::open(filename).expect("Failed to open file");
 
@@ -24,11 +26,16 @@ impl TriangleMesh {
 
         let mut vertices: Vec<Vec3> = Vec::new();
         let mut faces: Vec<[usize; 3]> = Vec::new();
-        let mut v_min = Vec3::new(f64::MAX, f64::MAX, f64::MAX);
-        let mut v_max = Vec3::new(f64::MIN, f64::MIN, f64::MIN);
 
         for line in reader.lines() {
             let line = line.unwrap().trim().to_string();
+            if !line.starts_with("v ") && !line.starts_with("f ") {
+                if vertices.len() > 0 && faces.len() > 0 {
+                    // processed both vertices and faces -> no need to parse more of the file
+                    break;
+                }
+                continue;
+            }
 
             let tokens = line.split(" ").collect::<Vec<&str>>();
             let data_type = tokens[0];
@@ -40,9 +47,6 @@ impl TriangleMesh {
                     let vertex = scale * Self::parse_vertex(tokens);
 
                     vertices.push(vertex);
-
-                    v_min = Vec3::min(v_min, vertex);
-                    v_max = Vec3::max(v_max, vertex);
                 }
                 // face
                 "f" => {
@@ -58,14 +62,15 @@ impl TriangleMesh {
         let mut hittable_list = HittableList::default();
 
         // transform faces to Triangles
-        println!("Vertices {}, faces {}", vertices.len(), faces.len());
-        println!("Transforming faces to triangles");
+        println!("Parsed in {:?}: vertices {}, faces {}", start.elapsed(), vertices.len(), faces.len());
+        print!("Transforming faces to triangles...");
         for face in faces {
             let (a, b, c) = (vertices[face[0]], vertices[face[1]], vertices[face[2]]);
 
             let triangle = Triangle::from_points(a, b, c, mat.clone());
             hittable_list.add(triangle);
         }
+        println!(" Done");
 
         hittable_list
     }
