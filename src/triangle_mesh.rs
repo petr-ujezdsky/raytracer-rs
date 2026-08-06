@@ -11,7 +11,14 @@ pub struct TriangleMesh;
 impl TriangleMesh {
     pub fn load_from_obj(filename: &str, mat: Arc<dyn Material>, scale: f64) -> HittableList {
         let file = File::open(filename).expect("Failed to open file");
-        let reader = BufReader::new(file);
+
+        let reader: Box<dyn BufRead>;
+        if filename.ends_with(".zst") {
+            let decoder = zstd::Decoder::new(file).expect("Failed to create zstd decoder");
+            reader = Box::new(BufReader::new(decoder));
+        } else {
+            reader = Box::new(BufReader::new(file));
+        }
 
         let mut vertices: Vec<Vec3> = Vec::new();
         let mut faces: Vec<[usize; 3]> = Vec::new();
