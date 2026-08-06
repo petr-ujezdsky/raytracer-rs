@@ -503,6 +503,25 @@ fn items_bunny(world: &mut HittableList, _lights: &mut HittableList, rng: &mut R
     // lights.add_arc(bunny_mesh);
 }
 
+fn items_dragon(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Random) {
+    // Items
+    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
+    // let brown = Arc::new(Lambertian::from_color(Color::new(0.59, 0.29, 0.0)));
+    // let checker = Arc::new(Lambertian::new(Arc::new(CheckerTexture::from_colors(15.0, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9)))));
+    // let perlin = Arc::new(Lambertian::new(Arc::new(NoiseTexture::new(4.0, &mut rng))));
+    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.05));
+    // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
+    // let glass = Arc::new(Dielectric::new(1.5));
+    let dragon_mesh = TriangleMesh::load_from_obj("assets/dragon.obj.zst", white.clone(), 2250.0);
+    let mut dragon_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&dragon_mesh, rng));
+    dragon_mesh = Arc::new(RotateY::new(dragon_mesh, 190.0));
+    dragon_mesh = Arc::new(Translate::new(dragon_mesh, Vec3::new(250.0-0.0, 0.0, 250.0 + 75.0)));
+    world.add_arc(dragon_mesh.clone());
+
+    // Light sources
+    // lights.add_arc(dragon_mesh);
+}
+
 fn items_smoke(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Random) {
     // boxes inside the cornell box
     let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
