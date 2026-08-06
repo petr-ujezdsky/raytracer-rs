@@ -10,6 +10,8 @@ pub struct TriangleMesh;
 
 impl TriangleMesh {
     pub fn load_from_obj(filename: &str, mat: Arc<dyn Material>, scale: f64) -> HittableList {
+        println!("Loading mesh from {}", filename);
+
         let file = File::open(filename).expect("Failed to open file");
 
         let reader: Box<dyn BufRead>;
@@ -44,9 +46,9 @@ impl TriangleMesh {
                 }
                 // face
                 "f" => {
-                    let face = Self::parse_face(tokens);
+                        let face = Self::parse_face(tokens);
 
-                    faces.push(face);
+                        faces.push(face);
                 }
                 // other
                 _ => {}
@@ -56,6 +58,8 @@ impl TriangleMesh {
         let mut hittable_list = HittableList::default();
 
         // transform faces to Triangles
+        println!("Vertices {}, faces {}", vertices.len(), faces.len());
+        println!("Transforming faces to triangles");
         for face in faces {
             let (a, b, c) = (vertices[face[0]], vertices[face[1]], vertices[face[2]]);
 
