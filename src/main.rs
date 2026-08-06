@@ -39,7 +39,7 @@ mod pdf;
 mod triangle_mesh;
 
 fn main() {
-    match 77 {
+    match 73 {
         0 => three_spheres(400, 100, 50),
         1 => bouncing_spheres(1200, 100, 50),
         2 => checkered_spheres(400, 100, 50),
@@ -47,8 +47,10 @@ fn main() {
         4 => perlin_spheres(400, 100, 50),
         5 => quads(400, 100, 50),
         6 => simple_light(400, 100, 50),
-        7 => cornell(600, 1024, 50, items_two_boxes),
-        77 => cornell(600, 1024, 50, items_suzanne),
+        70 => cornell(600, 1024, 50, items_two_boxes),
+        71 => cornell(600, 1024, 50, items_suzanne),
+        72 => cornell(600, 1024, 50, items_bunny),
+        73 => cornell(600, 1024, 50, items_dragon),
         8 => cornell(600, 200, 50, items_smoke),
         9 => final_scene(400, 250, 4),
         99 => final_scene(800, 1000, 40),
@@ -480,6 +482,25 @@ fn items_suzanne(world: &mut HittableList, _lights: &mut HittableList, rng: &mut
 
     // Light sources
     // lights.add_arc(suzanne_mesh);
+}
+
+fn items_bunny(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Random) {
+    // Items
+    let white = Arc::new(Lambertian::from_color(Color::new(0.73, 0.73, 0.73)));
+    // let brown = Arc::new(Lambertian::from_color(Color::new(0.59, 0.29, 0.0)));
+    // let checker = Arc::new(Lambertian::new(Arc::new(CheckerTexture::from_colors(15.0, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9)))));
+    // let perlin = Arc::new(Lambertian::new(Arc::new(NoiseTexture::new(4.0, &mut rng))));
+    // let aluminum = Arc::new(Metal::new(Color::new(0.8, 0.85, 0.88), 0.05));
+    // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
+    // let glass = Arc::new(Dielectric::new(1.5));
+    let bunny_mesh = TriangleMesh::load_from_obj("assets/bunny.obj.zst", white.clone(), 2250.0);
+    let mut bunny_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&bunny_mesh, rng));
+    bunny_mesh = Arc::new(RotateY::new(bunny_mesh, 150.0));
+    bunny_mesh = Arc::new(Translate::new(bunny_mesh, Vec3::new(250.0-75.0, 0.0, 250.0 + 75.0)));
+    world.add_arc(bunny_mesh.clone());
+
+    // Light sources
+    // lights.add_arc(bunny_mesh);
 }
 
 fn items_smoke(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Random) {
