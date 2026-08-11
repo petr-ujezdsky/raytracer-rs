@@ -15,7 +15,22 @@ pub struct HittableList {
 
 impl HittableList {
     pub fn new<T: Hittable + 'static>(object: T) -> HittableList {
-        HittableList { objects: vec![Arc::new(object)], bbox: Aabb::empty() }
+        let bbox = *object.bounding_box();
+        HittableList { objects: vec![Arc::new(object)], bbox }
+    }
+
+    pub fn empty_with_capacity<>(capacity: usize) -> HittableList {
+        HittableList { objects: Vec::with_capacity(capacity), bbox: Aabb::empty() }
+    }
+
+    pub fn from_list(objects: Vec<Arc<dyn Hittable>>) -> HittableList {
+        let mut bbox: Aabb = Aabb::empty();
+
+        for object in objects.iter() {
+            bbox = Aabb::from_aabbs(&bbox, object.bounding_box());
+        }
+
+        HittableList { objects, bbox }
     }
 
     pub fn add<T: Hittable + 'static>(&mut self, object: T) {
@@ -29,7 +44,10 @@ impl HittableList {
         self.objects.push(object);
     }
 
-    pub fn clear(&mut self) { self.objects.clear();    }
+    pub fn clear(&mut self) {
+        self.objects.clear();
+        self.bbox = Aabb::empty();
+    }
 }
 
 impl Hittable for HittableList {

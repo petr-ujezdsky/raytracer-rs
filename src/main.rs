@@ -400,17 +400,17 @@ fn cornell(image_width: u32, samples_per_pixel: u32, max_depth: u32, items: impl
     let light = Arc::new(DiffuseLight::from_color(Color::new(15.0, 15.0, 15.0)));
 
     // cornell sides
-    world.add(Quad::new(Point3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), green));
-    world.add(Quad::new(Point3::zero(), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), red));
-    let quad_light = Arc::new(Quad::new(Point3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), light.clone()));
+    world.add(TriangleMesh::from_quad(&Quad::new(Point3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), green)));
+    world.add(TriangleMesh::from_quad(&Quad::new(Point3::zero(), Vec3::new(0.0, 555.0, 0.0), Vec3::new(0.0, 0.0, 555.0), red)));
+    let quad_light = Arc::new(TriangleMesh::from_quad(&Quad::new(Point3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), light.clone())));
     world.add_arc(quad_light.clone());
-    world.add(Quad::new(Point3::zero(), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 555.0), white.clone()));
-    world.add(Quad::new(Point3::new(555.0, 555.0, 555.0), Vec3::new(-555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -555.0), white.clone()));
-    world.add(Quad::new(Point3::new(0.0, 0.0, 555.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), white.clone()));
+    world.add(TriangleMesh::from_quad(&Quad::new(Point3::zero(), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 555.0), white.clone())));
+    world.add(TriangleMesh::from_quad(&Quad::new(Point3::new(555.0, 555.0, 555.0), Vec3::new(-555.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -555.0), white.clone())));
+    world.add(TriangleMesh::from_quad(&Quad::new(Point3::new(0.0, 0.0, 555.0), Vec3::new(555.0, 0.0, 0.0), Vec3::new(0.0, 555.0, 0.0), white.clone())));
 
     // Light sources
     let mut lights = HittableList::default();
-    lights.add(Quad::new(Vec3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), white.clone()));
+    lights.add(TriangleMesh::from_quad(&Quad::new(Vec3::new(343.0, 554.0, 332.0), Vec3::new(-130.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -105.0), white.clone())));
     // lights.add_arc(suzanne_mesh);
 
     // items inside the cornell box
@@ -477,7 +477,7 @@ fn items_suzanne(world: &mut HittableList, _lights: &mut HittableList, rng: &mut
     // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
     // let glass = Arc::new(Dielectric::new(1.5));
     let suzanne_mesh = TriangleMesh::load_from_obj("assets/suzanne.obj", white.clone(), 150.0);
-    let mut suzanne_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&suzanne_mesh, rng));
+    let mut suzanne_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&suzanne_mesh.triangles, rng));
     suzanne_mesh = Arc::new(RotateY::new(suzanne_mesh, 150.0));
     suzanne_mesh = Arc::new(Translate::new(suzanne_mesh, Vec3::new(250.0, 200.0, 250.0 + 75.0)));
     world.add_arc(suzanne_mesh.clone());
@@ -496,7 +496,7 @@ fn items_bunny(world: &mut HittableList, _lights: &mut HittableList, rng: &mut R
     // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
     // let glass = Arc::new(Dielectric::new(1.5));
     let bunny_mesh = TriangleMesh::load_from_obj("assets/bunny.obj.zst", white.clone(), 2250.0);
-    let mut bunny_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&bunny_mesh, rng));
+    let mut bunny_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&bunny_mesh.triangles, rng));
     bunny_mesh = Arc::new(RotateY::new(bunny_mesh, 150.0));
     bunny_mesh = Arc::new(Translate::new(bunny_mesh, Vec3::new(250.0-75.0, 0.0, 250.0 + 75.0)));
     world.add_arc(bunny_mesh.clone());
@@ -515,7 +515,7 @@ fn items_dragon(world: &mut HittableList, _lights: &mut HittableList, rng: &mut 
     // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
     // let glass = Arc::new(Dielectric::new(1.5));
     let dragon_mesh = TriangleMesh::load_from_obj("assets/dragon.obj.zst", white.clone(), 2250.0);
-    let mut dragon_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&dragon_mesh, rng));
+    let mut dragon_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&dragon_mesh.triangles, rng));
     dragon_mesh = Arc::new(RotateY::new(dragon_mesh, 190.0));
     dragon_mesh = Arc::new(Translate::new(dragon_mesh, Vec3::new(250.0-0.0, 0.0, 250.0 + 75.0)));
     world.add_arc(dragon_mesh.clone());
@@ -534,7 +534,7 @@ fn items_lucy(world: &mut HittableList, _lights: &mut HittableList, rng: &mut Ra
     // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
     // let glass = Arc::new(Dielectric::new(1.5));
     let lucy_mesh = TriangleMesh::load_from_obj("assets/lucy.obj.zst", white.clone(), 1.0 / 3.0);
-    let mut lucy_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&lucy_mesh, rng));
+    let mut lucy_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&lucy_mesh.triangles, rng));
     lucy_mesh = Arc::new(RotateY::new(lucy_mesh, 30.0));
     lucy_mesh = Arc::new(Translate::new(lucy_mesh, Vec3::new(250.0-0.0, 0.0, 250.0 + 75.0)));
     world.add_arc(lucy_mesh.clone());
@@ -553,7 +553,7 @@ fn items_xyz_dragon(world: &mut HittableList, _lights: &mut HittableList, rng: &
     // let earth = Arc::new(Lambertian::new(Arc::new(ImageTexture::new(&"assets/earthmap.jpg".to_string()))));
     // let glass = Arc::new(Dielectric::new(1.5));
     let xyz_dragon_mesh = TriangleMesh::load_from_obj("assets/xyz-dragon.obj.zst", white.clone(), 2.5);
-    let mut xyz_dragon_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&xyz_dragon_mesh, rng));
+    let mut xyz_dragon_mesh: Arc<dyn Hittable> = Arc::new(BvhNode::from_list(&xyz_dragon_mesh.triangles, rng));
     xyz_dragon_mesh = Arc::new(RotateY::new(xyz_dragon_mesh, 30.0));
     xyz_dragon_mesh = Arc::new(Translate::new(xyz_dragon_mesh, Vec3::new(250.0-0.0, 0.0, 250.0 + 75.0)));
     world.add_arc(xyz_dragon_mesh.clone());
